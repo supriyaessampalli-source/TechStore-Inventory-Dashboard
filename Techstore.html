@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TechStore Admin</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+
+  <style>
+    :root {
+      --primary: #2563eb;
+      --secondary: #1e293b;
+      --bg: #f1f5f9;
+      --danger: #dc2626;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: #111;
+    }
+
+    header {
+      background: var(--secondary);
+      color: var(--white);
+      padding: 1rem 2rem;
+    }
+
+    header h1 {
+      font-size: 1rem;
+    }
+
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 1rem;
+      padding: 1rem;
+    }
+
+    section {
+      background: var(--white);
+      padding: 1rem;
+      border-radius: 6px;
+    }
+
+    /* ===== Stats Bar ===== */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      background: var(--primary);
+      color: white;
+      padding: 1rem;
+      border-radius: 6px;
+    }
+
+    /* ===== Form ===== */
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    form input, form button {
+      padding: 0.5rem;
+      font-size: 1rem;
+    }
+
+    form button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    form button:hover {
+      background: #1d4ed8;
+    }
+
+    /* ===== Table ===== */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 0.5rem;
+      border-bottom: 1px solid #ddd;
+      text-align: center;
+    }
+
+    th {
+      background: #e2e8f0;
+    }
+
+    img {
+      width: 50px;
+    }
+
+    .delete-btn {
+      background: var(--danger);
+      color: white;
+      border: none;
+      padding: 0.3rem 0.6rem;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .delete-btn:hover {
+      background: #b91c1c;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    @media (max-width: 768px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+
+  <header>
+    <nav>
+      <h1>TechStore Admin</h1>
+    </nav>
+  </header>
+  <section class="stats">
+    <div>Total Products: <strong id="totalCount">0</strong></div>
+    <div>Total Inventory Value: $<strong id="totalValue">0</strong></div>
+  </section>
+
+
+  <main>
+
+  
+    <section>
+      <h3>Add Product</h3>
+      <form id="productForm">
+        <input type="text" id="title" placeholder="Product Name" required />
+        <input type="number" id="price" placeholder="Price" min="1" required />
+        <input type="text" id="category" placeholder="Category" required />
+        <input type="number" id="stock" placeholder="Stock" min="1" required />
+        <input type="text" id="image" placeholder="Image URL" required />
+        <button type="submit">Add Product</button>
+      </form>
+    </section>
+
+    <section>
+      <h3>Product Inventory</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Image</th>
+            <th>Name</th>
+            <th>Price ($)</th>
+            <th>Category</th>
+            <th>Stock</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="productTable"></tbody>
+      </table>
+    </section>
+
+  </main>
+
+  <footer>
+    © 2026 TechStore Inventory Dashboard
+  </footer>
+
+  <script>
+    const TechStoreApp = (() => {
+      const API_URL = 'https://dummyjson.com/products';
+      const STORAGE_KEY = 'techstore_products';
+
+      let products = [];
+
+      const tableBody = document.getElementById('productTable');
+      const totalCountEl = document.getElementById('totalCount');
+      const totalValueEl = document.getElementById('totalValue');
+      const form = document.getElementById('productForm');
+
+      const fetchProducts = async () => {
+        const response = await fetch(API_URL);
+        const data = await response.json();
+        return data.products;
+      };
+
+      const renderTable = (data) => {
+        tableBody.innerHTML = '';
+
+        data.map(({ id, title, price, category, stock, thumbnail }) => {
+          tableBody.innerHTML += `
+            <tr>
+              <td><img src="${thumbnail}" /></td>
+              <td>${title}</td>
+              <td>${price}</td>
+              <td>${category}</td>
+              <td>${stock}</td>
+              <td>
+                <button class="delete-btn" data-id="${id}">Delete</button>
+              </td>
+            </tr>
+          `;
+        });
+
+        updateStats();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+      };
+
+      const updateStats = () => {
+        totalCountEl.textContent = products.length;
+
+        const totalValue = products.reduce(
+          (sum, p) => sum + p.price * p.stock, 0
+        );
+
+        totalValueEl.textContent = totalValue.toFixed(2);
+      };
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const newProduct = {
+          id: Date.now(),
+          title: title.value,
+          price: +price.value,
+          category: category.value,
+          stock: +stock.value,
+          thumbnail: image.value
+        };
+
+        products.push(newProduct);
+        renderTable(products);
+        form.reset();
+      });
+
+      tableBody.addEventListener('click', (e) => {
+        if (e.target.classList.contains('delete-btn')) {
+          const id = Number(e.target.dataset.id);
+          products = products.filter(p => p.id !== id);
+          renderTable(products);
+        }
+      });
+
+      const init = async () => {
+        const saved = localStorage.getItem(STORAGE_KEY);
+
+        if (saved) {
+          products = JSON.parse(saved);
+        } else {
+          products = await fetchProducts();
+        }
+
+        renderTable(products);
+      };
+
+      return { init };
+    })();
+
+    TechStoreApp.init();
+  </script>
+
+</body>
+</html>
